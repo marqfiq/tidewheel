@@ -3,6 +3,7 @@
 // not on screen right now show as a centred card instead.
 import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, X } from 'lucide-react';
+import { LOOP } from '../../content/help';
 
 export interface TourStep {
   /** CSS selector of the element to spotlight; omit for a centred card. */
@@ -153,7 +154,8 @@ export const Walkthrough: React.FC<{ steps: TourStep[]; onClose: (finished: bool
 };
 
 /** The steps of the game-screen tour. `rounds` is this table's length (9, or 6 for a quick game);
- * `phase` tailors the closing step to what the player does next. */
+ * `phase` tailors the closing step to what the player does next. It tells the game's story
+ * first (the idea, the clock), then points at each part of the screen, then how a turn goes. */
 export function gameTourSteps(rounds: number, phase: string): TourStep[] {
   const perWatch = rounds / 3;
   return [
@@ -162,141 +164,173 @@ export function gameTourSteps(rounds: number, phase: string): TourStep[] {
       body: (
         <>
           <p>
-            <b>The goal of the game is to win.</b> You win by scoring the most <b>victory points (VP)</b> over {rounds} rounds.
+            <b>The goal of the game is to win:</b> have the most points after {rounds} rounds.
           </p>
-          <p>This tour points out each part of the screen and walks through a turn. It takes about a minute, and you can skip it at any time.</p>
+          <p>You lead a merchant house on a sea that slowly turns around a great lighthouse. Every turn goes like this:</p>
+          <ol className="list-decimal space-y-0.5 pl-5">
+            {LOOP.map((s) => (
+              <li key={s.title}>
+                <b>{s.title}.</b> {s.text}
+              </li>
+            ))}
+          </ol>
+          <p className="text-mist">This tour takes about two minutes. You can skip it, or reopen it from the top bar during the first round.</p>
         </>
       ),
     },
     {
       target: '[data-tour="board"]',
-      title: 'The board turns',
+      title: 'The board is a clock',
       body: (
         <>
           <p>
-            Three rings of 12 sectors circle the Lamp: the outer <b>Driftmarch</b>, the middle <b>Lanternrun</b> and the inner <b>Hollows</b>.
+            The <b>Lamp</b>, a lighthouse, sits fixed in the middle like the centre of a clock. The numbers I to XII around the edge are the hours.
           </p>
-          <p>At the end of every round the rings rotate, each at its own pace. An island’s neighbours in its own ring never change, but which islands face each other across rings changes every round.</p>
-        </>
-      ),
-    },
-    {
-      target: '[data-ring="1"]:not([data-terrain="shoal"])',
-      title: 'Islands and harbors',
-      body: (
-        <>
-          <p>Each island produces one good, shown by its icon: Kelp, Timber, Salt, Pearl or Starglass. The rarer goods sit nearer the centre.</p>
           <p>
-            The small dots are <b>berths</b>, the spaces for harbors. A coloured dot is a house’s harbor. Sectors of open water (<b>shoals</b>) have no island.
+            Around the Lamp are <b>three rings of islands</b>. They turn underneath the light, like dials on a safe, so what lines up with what keeps changing.
           </p>
         </>
       ),
-    },
-    {
-      target: '[data-tour="lamp"]',
-      title: 'The Lamp',
-      body: <p>The lighthouse at the centre throws two beams in opposite directions. Where the beams point decides who produces goods.</p>,
     },
     {
       target: '[data-tour="beam"]',
-      title: 'The beams are production',
+      title: 'The light makes goods',
       body: (
         <>
           <p>
-            On each turn the active player swings the beams <b>1, 2 or 3 hours</b>. <b>Every</b> harbor on a lit island gives its owner one good (a tower gives two), whoever’s turn it is.
+            The Lamp shines <b>two beams</b> in opposite directions. Every harbor on an island under a beam produces that island’s good for its owner.
           </p>
-          <p>If your own swing gives you nothing, you earn the Lamplighter’s wage of 1 coin. Hover a swing option to preview what it lights.</p>
+          <p>
+            On each turn the active player <b>moves the light 1, 2 or 3 hours</b> clockwise (some cards change this). Everyone’s lit harbors produce, not just theirs, so watch the light on other players’ turns too. If your own move lights none of your harbors, you take 1 coin instead.
+          </p>
+        </>
+      ),
+    },
+    {
+      target: '[data-ring="0"]:not([data-terrain="shoal"])',
+      title: 'Islands and harbors',
+      body: (
+        <>
+          <p>Each island produces one good, shown by its icon: Kelp, Timber, Salt, Pearl or Starglass.</p>
+          <p>
+            The small dots are <b>berths</b>, the spaces where harbors can be built. A coloured dot is a house’s harbor. A harbor is how you collect goods, so building harbors where the light passes often is how you grow.
+          </p>
+        </>
+      ),
+    },
+    {
+      target: '[data-tour="board"]',
+      title: 'Three rings, three kinds of place',
+      body: (
+        <>
+          <p>
+            <b>Outer ring:</b> the frontier. Cheap to build on, with common goods, and it slides past the ports where orders are shipped.
+          </p>
+          <p>
+            <b>Middle ring:</b> richer, but you can only build there next to one of your harbors. Because the rings turn, that chance comes and goes.
+          </p>
+          <p>
+            <b>Inner ring:</b> closest to the light. Rare goods and the biggest prizes. Working your way inward is the long game.
+          </p>
         </>
       ),
     },
     {
       target: '[data-tour="port"]',
-      title: 'Rim ports',
+      title: 'Ports stay put',
       body: (
         <>
-          <p>Six ports like this one sit fixed around the edge while the outer ring slides past them.</p>
+          <p>Six ports, like this one, are fixed on the rim. Orders are shipped to them.</p>
           <p>
-            Port orders are delivered here. Shipping costs <b>1 coin per hour</b> between the port and your nearest outer-ring harbor, and is free when they line up.
-          </p>
-        </>
-      ),
-    },
-    {
-      target: '[data-tour="rounds"]',
-      title: 'Rounds and Watches',
-      body: (
-        <>
-          <p>
-            The game lasts {rounds} rounds, in three <b>Watches</b> of {perWatch}. Each lit bar is a round played.
-          </p>
-          <p>
-            At the end of each Watch comes a <b>Reckoning</b>: on each ring, the houses with the most presence (harbor 1, tower 2) score VP. The inner ring pays most.
+            Shipping costs <b>1 coin per hour</b> between the port and your nearest outer-ring harbor, and it’s free when they line up. The outer ring turns past the ports, so the same delivery can be cheap one round and costly the next.
           </p>
         </>
       ),
     },
     {
       target: '[data-tour="currents"]',
-      title: 'Currents',
+      title: 'The rings turn every round',
       body: (
         <>
           <p>
-            The <b>Current</b> card has an effect for this round and shows how each ring turns when the round ends.
-          </p>
-          <p>The forecast below shows next round’s Current, so you can plan a delivery or an expansion before the board moves.</p>
-        </>
-      ),
-    },
-    {
-      target: '[data-tour="players"]',
-      title: 'The houses',
-      body: (
-        <>
-          <p>
-            Every house’s <b>VP</b> (star), <b>coins</b> and goods. Yours is marked <i>(you)</i>, and the player whose turn it is is outlined.
-          </p>
-          <p>Open a house to see its charters.</p>
-        </>
-      ),
-    },
-    {
-      target: '[data-tour="patron"]',
-      title: 'Your secret Patron',
-      body: <p>Your Patron pays bonus VP at the end of the game for one goal. Only you can see it, so steer toward it quietly.</p>,
-    },
-    {
-      target: '[data-tour="actions"]',
-      title: 'How a turn goes',
-      body: (
-        <>
-          <p>
-            <b>1. Swing the Lamp</b> 1–3 hours. Everyone with a lit harbor produces.
+            At the end of each round every ring turns. The <b>Current</b> card shows by how much (↻ clockwise, ↺ the other way) and adds a small twist for the round.
           </p>
           <p>
-            <b>2. Take two actions</b>: found a harbor, raise a tower, deliver an order, commission a charter, trade with the market, pull the current (turn a ring right now, once per turn) or forage. You may repeat an action.
-          </p>
-          <p>
-            <b>Free:</b> once per turn, offer a trade to the other players.
-          </p>
-          <p>
-            <b>3. End your turn.</b> You can keep at most 10 goods.
+            The <b>forecast</b> shows next round’s Current in advance. This is the heart of the game: plan for when your harbors, the light and the ports will line up.
           </p>
         </>
       ),
     },
     {
       target: '[data-tour="tabs"]',
-      title: 'Orders, charters and more',
+      title: 'Orders: your main source of points',
       body: (
         <>
           <p>
-            <b>Orders</b> are your main source of VP: pay the goods, ship them, score. <b>Charters</b> give lasting powers. The <b>Market</b> buys and sells goods.
+            Each order asks for some goods at a port. Pay the goods plus shipping, and score its points. Cards marked <b>Ready</b> can be delivered right now; the others say what’s missing.
           </p>
           <p>
-            The <b>Log</b> records every move, and <b>Chat</b> is for talking to the table.
+            The other tabs: <b>Charters</b> (cards with lasting powers), <b>Market</b> (buy and sell goods), <b>Log</b> (everything that happened) and <b>Chat</b>.
           </p>
         </>
       ),
+    },
+    {
+      target: '[data-tour="score"]',
+      title: 'Your points',
+      body: <p>Your score so far, by where it came from. Orders and Reckonings are usually the biggest. Your secret goal, end-game bonuses and leftover coins are added at the end.</p>,
+    },
+    {
+      target: '[data-tour="players"]',
+      title: 'The houses',
+      body: <p>Every house’s points (star), coins and goods. Yours is marked “(you)”, and the house whose turn it is is outlined. Open a house to see its charters.</p>,
+    },
+    {
+      target: '[data-tour="rounds"]',
+      title: 'Three Watches and the Reckoning',
+      body: (
+        <>
+          <p>
+            The {rounds} rounds are split into three <b>Watches</b> of {perWatch}. Each bar is one round.
+          </p>
+          <p>
+            At the end of each Watch comes a <b>Reckoning</b>: on each ring, the houses with the most harbors there score points. Towers count double, and the inner ring pays the most.
+          </p>
+        </>
+      ),
+    },
+    {
+      target: '[data-tour="patron"]',
+      title: 'Your secret goal',
+      body: <p>Your Patron card pays bonus points at the end for one goal. Only you can see it, so work toward it quietly.</p>,
+    },
+    {
+      target: '[data-tour="guide"]',
+      title: 'Always know what’s next',
+      body: (
+        <>
+          <p>
+            This bar shows whose turn it is, which step of the turn you’re on (<b>swing the light → action → action → end turn</b>) and, after <b>Next:</b>, exactly what to do now.
+          </p>
+        </>
+      ),
+    },
+    {
+      target: '[data-tour="actions"]',
+      title: 'Your options',
+      body: (
+        <>
+          <p>On your turn, this panel shows what you can do. First you pick how far to move the light, and it previews what everyone gets.</p>
+          <p>
+            Then you take <b>two actions</b>, such as building a harbor, delivering an order or trading. Each button says what it does, and a greyed-out button says why it’s unavailable.
+          </p>
+        </>
+      ),
+    },
+    {
+      target: '[data-tour="help"]',
+      title: 'Forgot something?',
+      body: <p>“How to play” opens a quick reference at any time: the idea, a turn, every action and every word the game uses.</p>,
     },
     {
       title: 'Ready to sail',
@@ -304,14 +338,12 @@ export function gameTourSteps(rounds: number, phase: string): TourStep[] {
         <>
           <p>
             {phase === 'patrons'
-              ? 'First, choose your secret Patron. Then found your starting harbors: the first on the outer ring (the glowing islands), the second on the outer or middle ring.'
+              ? 'First, choose your secret Patron on the right. Then place two free starting harbors: the first on the outer ring (click a glowing island), the second on the outer or middle ring.'
               : phase === 'placement'
-                ? 'Now found your starting harbors: the first on the outer ring (the glowing islands), the second on the outer or middle ring.'
-                : 'When your turn comes, start by swinging the Lamp. Hover each option to see who it lights.'}
+                ? 'Place your two free starting harbors: the first on the outer ring (click a glowing island), the second on the outer or middle ring.'
+                : 'When your turn comes, start by moving the light. Hover each option to see who it lights.'}
           </p>
-          <p>
-            You can replay this tour with <b>View walkthrough</b> during the first round. The full rules are on the <b>Rules</b> page.
-          </p>
+          <p>A good first plan: build where the light will pass often, and keep an eye on orders you can fill.</p>
         </>
       ),
     },

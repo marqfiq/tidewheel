@@ -148,7 +148,7 @@ test('walkthrough opens for a new guest, steps through the board and can be repl
   await page.waitForURL('**/game/*');
 
   const tour = page.getByTestId('walkthrough');
-  await expect(tour).toContainText('The goal of the game is to win.');
+  await expect(tour).toContainText('The goal of the game is to win');
   let steps = 0;
   while (await page.getByRole('button', { name: 'Next' }).count()) {
     await page.getByTestId('tour-next').click();
@@ -162,6 +162,14 @@ test('walkthrough opens for a new guest, steps through the board and can be repl
   // Finished once: a reload does not reopen it, but the first-round button does.
   await page.reload();
   await expect(page.getByTestId('view-walkthrough')).toBeVisible();
+  // The turn guide and the quick reference explain the game without the tour.
+  await expect(page.getByTestId('turn-guide')).toContainText('Next:');
+  await page.getByTestId('open-help').click();
+  await expect(page.getByTestId('quick-reference')).toContainText('The board is a clock');
+  await page.getByRole('button', { name: 'Words' }).click();
+  await expect(page.getByTestId('quick-reference')).toContainText('Reckoning');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('quick-reference')).toHaveCount(0);
   await expect(tour).toHaveCount(0);
   await page.getByTestId('view-walkthrough').click();
   await expect(tour).toBeVisible();

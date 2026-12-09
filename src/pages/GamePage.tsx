@@ -25,9 +25,10 @@ import { backend, useGame, usePresence, usePrivate, useSession } from '../backen
 import { Chat } from '../components/Chat';
 import { CharterCardView, CurrentCardView, OrderCardView, PatronCardView } from '../components/Cards';
 import { PLAYER_HEX, TERRAIN_LABEL } from '../components/art';
-import { ActionPanel, MarketPanel, OfferBanner, type BoardMode, type SideTab } from '../components/game/ActionPanel';
+import { ActionPanel, MarketPanel, OfferBanner, missingText, type BoardMode, type SideTab } from '../components/game/ActionPanel';
 import { PlayersPanel } from '../components/game/PlayersPanel';
 import { Walkthrough, gameTourSteps } from '../components/game/Walkthrough';
+import { QuickReference, ScoreCard, TurnGuide } from '../components/game/Guide';
 import { Wheel } from '../components/Wheel';
 import { Modal, Spinner, useAction } from '../components/ui';
 
@@ -55,6 +56,7 @@ export const GamePage: React.FC = () => {
   const [resignOpen, setResignOpen] = useState(false);
   const [unreadChat, setUnreadChat] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const now = useNow(Boolean(game?.settings.turnTimerSec) && game?.phase !== 'finished');
 
   const g = game as unknown as GameState | null | undefined;
@@ -186,7 +188,7 @@ export const GamePage: React.FC = () => {
           {game.phase === 'finished' ? (
             <span className="font-semibold text-lamp">The Third Watch is over.</span>
           ) : myTurn || myPlacement ? (
-            <span className="font-semibold text-lamp">Your turn{game.phase === 'placement' ? ' — found a starting harbor' : game.phase === 'lamp' ? ' — swing the Lamp' : ''}</span>
+            <span className="font-semibold text-lamp">Your turn{game.phase === 'placement' ? ' — found a starting harbor' : game.phase === 'lamp' ? ' — swing the light' : ''}</span>
           ) : (
             <span className="text-mist">
               Waiting for <span className="font-semibold text-foam">{waitingName}</span>
@@ -225,12 +227,15 @@ export const GamePage: React.FC = () => {
         )}
       </div>
 
+      <TurnGuide game={game} me={me} myTurn={myTurn} myPlacement={myPlacement} hasPatron={Boolean(priv?.patron)} mode={mode} onHelp={() => setHelpOpen(true)} />
+
       <div className="grid gap-3 lg:grid-cols-[280px_minmax(0,1fr)_380px]">
         {/* Left: houses */}
         <div className="order-2 min-w-0 space-y-3 lg:order-1">
           <div data-tour="players">
             <PlayersPanel game={game} me={me} presence={presence} />
           </div>
+          {me && game.phase !== 'finished' && <ScoreCard game={game} me={me} />}
           {priv?.patron && (
             <div data-tour="patron">
               <PatronCardView id={priv.patron} />
@@ -346,11 +351,24 @@ export const GamePage: React.FC = () => {
             <div className="scroll-thin min-h-0 flex-1 overflow-y-auto pr-1">
               {tab === 'orders' && (
                 <div className="space-y-2">
+                  <p className="text-xs leading-snug text-mist">
+                    Orders are your main source of points. Pay the goods shown, plus shipping (1 coin per hour between the port and your nearest outer-ring harbor), and score the points. Delivering uses one action.
+                  </p>
                   {game.orderDisplay.map((id) => {
                     const order = ORDER_BY_ID[id];
                     const access = me ? deliveryAccess(g!, me, order) : null;
                     const ready = Boolean(me && access && hasGoods(game.players[me], order.goods) && game.players[me].coins >= access.coins);
                     const can = myTurn && game.phase === 'actions' && game.actionsLeft > 0 && ready;
+                    const missing = me ? missingText(game.players[me].goods, order.goods) : '';
+                    const note = !me
+                      ? undefined
+                      : !access
+                        ? { ok: false, text: order.target === 'lamp' ? 'You need a harbor in the inner ring to deliver this.' : 'You need a harbor on the outer ring to ship from.' }
+                        : missing
+                          ? { ok: false, text: `Missing: ${missing}` }
+                          : game.players[me].coins < access.coins
+                            ? { ok: false, text: `Need ${access.coins} coins for shipping` }
+                            : { ok: true, text: can ? 'Ready: click to deliver' : 'Ready: deliver it on your turn' };
                     return (
                       <OrderCardView
                         key={id}
@@ -359,6 +377,7 @@ export const GamePage: React.FC = () => {
                         ready={ready && myTurn}
                         festival={cur.festivalPort === order.target}
                         onClick={can ? () => send({ type: 'deliver', orderId: id }) : undefined}
+                        note={note}
                       />
                     );
                   })}
@@ -367,6 +386,9 @@ export const GamePage: React.FC = () => {
               )}
               {tab === 'charters' && (
                 <div className="space-y-2">
+                  <p className="text-xs leading-snug text-mist">
+                    Charters are cards you buy for a power that lasts all game, and some are worth points too. Pay the cost shown; buying one uses an action. New charters appear in each Watch.
+                  </p>
                   {game.charterDisplay.map((id) => {
                     const card = CHARTER_BY_ID[id];
                     const { coins = 0, ...goods } = card.cost;
@@ -392,6 +414,7 @@ export const GamePage: React.FC = () => {
               {tab === 'market' && <MarketPanel game={game} me={me} send={send} busy={busy} canAct={myTurn && game.phase === 'actions' && game.actionsLeft > 0} />}
               {tab === 'log' && (
                 <ol className="space-y-1.5 text-[0.8rem]" data-testid="game-log">
+                  <li className="text-xs text-mist">Everything that has happened, newest first.</li>
                   {[...game.log].reverse().map((l) => (
                     <li
                       key={l.n}
@@ -431,6 +454,7 @@ export const GamePage: React.FC = () => {
           </button>
         </div>
       </Modal>
+      <QuickReference open={helpOpen} onClose={() => setHelpOpen(false)} />
       {tourOpen && <Walkthrough steps={gameTourSteps(game.settings.rounds, game.phase)} onClose={closeTour} />}
     </div>
   );
