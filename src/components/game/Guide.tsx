@@ -2,8 +2,8 @@
 // every rule and term, so a new player never has to leave the table to understand it.
 import React, { useState } from 'react';
 import { BookOpen, Check } from 'lucide-react';
-import { countBuildings, visibleScore, type PublicGameView } from '@tidewheel/engine';
-import { ACTIONS, GLOSSARY, LOOP, PITCH, RingSummary, SCORING } from '../../content/help';
+import { countBuildings, isLastLightRound, visibleScore, type PublicGameView } from '@tidewheel/engine';
+import { ACTIONS, GLOSSARY, LAST_LIGHT, LOOP, PITCH, RingSummary, SCORING } from '../../content/help';
 import { PLAYER_HEX, VpIcon } from '../art';
 import { Modal } from '../ui';
 import type { BoardMode } from './ActionPanel';
@@ -70,6 +70,15 @@ export const TurnGuide: React.FC<GuideProps> = (props) => {
             ))}
           </ol>
         </div>
+      )}
+      {turnPhase && isLastLightRound(game) && (
+        <span
+          className="rounded-full border border-lamp/50 px-2 py-0.5 text-[0.7rem] font-semibold text-lampglow"
+          title={LAST_LIGHT}
+          data-testid="last-light"
+        >
+          Last Light: leader plays first
+        </span>
       )}
       <p className="min-w-[220px] flex-1 text-sm">
         <span className="font-semibold text-lamp">Next: </span>
@@ -185,6 +194,9 @@ export const QuickReference: React.FC<{ open: boolean; onClose: () => void }> = 
               <h4 className="pt-1 font-display text-base font-bold">After everyone has played</h4>
               <p>The round ends. Each ring turns as this round’s Current card shows, and next round’s Current is revealed. That card is always visible a round ahead, so you can plan for where the islands will be.</p>
               <p>The game has three Watches of three rounds (two in a quick game). After each Watch comes a Reckoning: on each ring, the houses with the most harbors score points. Towers count double, and the inner ring pays the most.</p>
+              <p>
+                The first player moves one seat to the left each round. The exception is <b>Last Light</b>, the last round of each Watch: houses play in order of points, leader first, so whoever is behind gets the last move before the Reckoning.
+              </p>
             </>
           )}
           {section === 'actions' && (

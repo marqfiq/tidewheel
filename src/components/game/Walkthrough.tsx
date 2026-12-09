@@ -296,6 +296,9 @@ export function gameTourSteps(rounds: number, phase: string): TourStep[] {
           <p>
             At the end of each Watch comes a <b>Reckoning</b>: on each ring, the houses with the most harbors there score points. Towers count double, and the inner ring pays the most.
           </p>
+          <p>
+            The round before a Reckoning is <b>Last Light</b>: houses play in order of points, leader first, so whoever is behind gets the last move.
+          </p>
         </>
       ),
     },

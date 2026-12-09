@@ -83,6 +83,10 @@ export const ACTIONS: Record<string, { name: string; plain: string; detail: Reac
 };
 
 /** Every term the game uses, explained. */
+/** The turn-order rule for the round before each Reckoning, in one sentence. */
+export const LAST_LIGHT =
+  'Last Light: in the last round of each Watch, houses play in order of points, leader first, so the house that is behind gets the last move before the Reckoning.';
+
 export const GLOSSARY: { term: string; text: string }[] = [
   { term: 'The Lamp', text: 'The lighthouse in the middle. It never moves; the sea turns around it.' },
   { term: 'Beams', text: 'The Lamp shines two beams in opposite directions. The islands under them produce goods.' },
@@ -103,6 +107,7 @@ export const GLOSSARY: { term: string; text: string }[] = [
   { term: 'Charter', text: 'A card you buy for a lasting power. Some are also worth points.' },
   { term: 'Patron', text: 'Your secret goal card. It scores at the end of the game; nobody else can see it.' },
   { term: 'Watch', text: 'A third of the game. A Reckoning closes each Watch.' },
+  { term: 'Last Light', text: 'The last round of each Watch. Houses play in order of points, leader first, so the house that is behind moves last before the Reckoning. Ties keep the usual order.' },
   { term: 'Reckoning', text: 'Majority scoring at the end of each Watch: on each ring, the most and second-most harbors score points.' },
   { term: 'Lamplighter’s wage', text: 'If your own swing lights none of your harbors, you take 1 coin instead.' },
   { term: 'Market', text: 'Where goods are bought and sold. Prices move with every deal.' },

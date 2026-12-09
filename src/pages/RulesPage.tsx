@@ -172,6 +172,9 @@ export const RulesPage: React.FC = () => {
             </li>
             <li>When a new Watch begins, the charter display is swept and refilled from the new Watch’s deck — later charters are pricier and score more.</li>
             <li>The first player passes to the left.</li>
+            <li>
+              <b>Last Light.</b> The last round of each Watch is played in order of points, leader first; ties keep the usual order. The house that is behind gets the last move before the Reckoning, and the leader can’t wait to see what everyone else did. (Without this, the same seat could act last before every Reckoning.)
+            </li>
           </ol>
         </Section>
 

@@ -41,7 +41,7 @@ import {
   wageFor,
   watchLength,
 } from './rules.js';
-import { finalScores, reckonRing } from './scoring.js';
+import { finalScores, reckonRing, visibleScore } from './scoring.js';
 import {
   Command,
   GOODS,
@@ -222,7 +222,7 @@ function validGoods(goods: Goods): boolean {
 
 function startTurn(state: GameState, now: number): void {
   const n = state.order.length;
-  state.activeUid = state.order[(state.firstPlayerIndex + state.turnInRound) % n];
+  state.activeUid = state.turnOrder?.[state.turnInRound] ?? state.order[(state.firstPlayerIndex + state.turnInRound) % n];
   state.phase = 'lamp';
   state.actionsLeft = 0;
   state.pulledThisTurn = 0;
@@ -231,11 +231,37 @@ function startTurn(state: GameState, now: number): void {
   state.turnStartedAt = now;
 }
 
+/** True when this round closes a Watch, so a Reckoning follows it. */
+export function isLastLightRound(state: Pick<GameState, 'round' | 'settings'>): boolean {
+  return state.round > 0 && state.round % watchLength(state) === 0;
+}
+
+/**
+ * Turn sequence for the current round. Normally the start player rotates each round. In the
+ * last round of each Watch (Last Light) houses play in order of score, leader first, so the
+ * house furthest behind has the last word before the Reckoning; ties keep the rotation order.
+ * Without this, the same seat can move last before every Reckoning (seat 2 in a 3-player game).
+ */
+export function roundTurnOrder(state: GameState): string[] {
+  const n = state.order.length;
+  const rotation = Array.from({ length: n }, (_, i) => state.order[(state.firstPlayerIndex + i) % n]);
+  if (!isLastLightRound(state)) return rotation;
+  const score = Object.fromEntries(rotation.map((u) => [u, visibleScore(state, u)]));
+  return rotation
+    .map((u, i) => ({ u, i }))
+    .sort((a, b) => score[b.u] - score[a.u] || a.i - b.i)
+    .map((x) => x.u);
+}
+
 function startRound(state: GameState, now: number): void {
   state.round += 1;
   state.turnInRound = 0;
+  state.turnOrder = roundTurnOrder(state);
   const cur = currentCard(state);
   log(state, `Round ${state.round} — the current is ${cur.name}. ${cur.text}`, 'round');
+  if (isLastLightRound(state)) {
+    log(state, `Last Light: the Reckoning follows this round, so houses play in order of points, leader first. ${name(state, state.turnOrder[state.turnOrder.length - 1])} has the last word.`, 'round');
+  }
   startTurn(state, now);
 }
 

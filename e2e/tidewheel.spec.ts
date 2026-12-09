@@ -129,8 +129,10 @@ test('solo game against bots reaches the final reckoning', async ({ page }) => {
   await page.waitForURL('**/game/*');
   await skipTour(page);
   await page.locator('[data-patron]').first().click();
+  let sawLastLight = false;
   for (let step = 0; step < 300; step++) {
     if (await page.getByTestId('final-scores').count()) break;
+    if (!sawLastLight && (await page.getByTestId('last-light').count())) sawLastLight = true;
     if (await page.getByTestId('placement-panel').count()) await clickLegalIsland(page);
     else if (await page.getByTestId('lamp-panel').count()) await page.getByTestId('swing-2').click();
     else if (await page.getByTestId('action-panel').count()) await page.getByTestId('end-turn').click();
@@ -138,6 +140,7 @@ test('solo game against bots reaches the final reckoning', async ({ page }) => {
   }
   await expect(page.getByTestId('final-scores')).toBeVisible();
   await expect(page.getByTestId('final-scores')).toContainText('Solo Sailor');
+  expect(sawLastLight).toBe(true);
 });
 
 test('walkthrough opens for a new guest, steps through the board and can be replayed', async ({ page }) => {
