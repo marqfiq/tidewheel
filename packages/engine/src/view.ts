@@ -6,6 +6,7 @@ export function publicView(state: GameState): PublicGameView {
   void rngState;
   void seed;
   void patronOptions;
+  void currentDeck;
   return {
     ...structuredClone(rest),
     orderDeckCount: orderDeck.length,

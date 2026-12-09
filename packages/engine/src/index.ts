@@ -21,3 +21,11 @@ import type { Command, GameState } from './types.js';
 export function processCommand(state: GameState, uid: string, cmd: Command, now: number): GameState {
   return runAutopilot(applyCommand(state, uid, cmd, now), now);
 }
+
+/**
+ * Turn commands must be based on the latest state (no acting on a stale board). Commands that
+ * anyone may send at any time are validated against the live state instead.
+ */
+export function requiresFreshVersion(cmd: Command): boolean {
+  return !['choosePatron', 'acceptOffer', 'claimTimeout', 'resign'].includes(cmd.type);
+}

@@ -100,6 +100,7 @@ export interface GameSettings {
 
 export interface GameState {
   id: string;
+  roomId?: string;
   version: number;
   seed: number;
   rngState: number;

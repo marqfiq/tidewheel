@@ -748,7 +748,7 @@ function botStep(state: GameState, uid: string, now: number): GameState {
   const cmd = botDecide(state, uid);
   try {
     return applyCommand(state, uid, cmd, now);
-  } catch (err) {
+  } catch {
     // A bot must never stall the table: fall back to the simplest legal move.
     const fallback: Command =
       state.phase === 'patrons'

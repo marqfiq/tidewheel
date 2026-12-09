@@ -293,6 +293,7 @@ export function startRoomGame(room: Room, uid: string, gameId: string, seed: num
     players: r.seats.map((s) => ({ uid: s.uid, name: s.name, color: s.color, isBot: s.isBot, rating: s.rating })),
     settings: { rounds: r.settings.rounds, turnTimerSec: r.settings.turnTimerSec, ranked: effectiveRanked(r) },
   });
+  game0.roomId = r.id;
   const game = runAutopilot(game0, now);
   r.status = 'playing';
   r.gameId = gameId;
