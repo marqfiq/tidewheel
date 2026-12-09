@@ -9,8 +9,7 @@
     "strict": true,
     "skipLibCheck": true,
     "esModuleInterop": true,
-    "forceConsistentCasingInFileNames": true,
-    "paths": { "@tidewheel/engine": ["../packages/engine/src/index.ts"] }
+    "forceConsistentCasingInFileNames": true
   },
   "include": ["src/**/*"]
 }

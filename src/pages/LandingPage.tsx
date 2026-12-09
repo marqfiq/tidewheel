@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Anchor, Compass, Lamp, RefreshCw, Swords, Users } from 'lucide-react';
 import { applyCommand, createGame, decideBotCommand, waitingOn, type GameState } from '@tidewheel/engine';
 import { backend, errorText, useSession } from '../backend';
@@ -32,12 +32,16 @@ export const DemoWheel: React.FC<{ className?: string }> = ({ className }) => {
       setGame((g) => {
         let s = g;
         if (s.phase === 'finished') return newDemo();
-        for (let i = 0; i < 12; i++) {
-          const u = waitingOn(s)[0];
-          if (!u) break;
-          const cmd = decideBotCommand(s, u);
-          s = applyCommand(s, u, cmd, Date.now());
-          if (cmd.type === 'swing') break;
+        try {
+          for (let i = 0; i < 12; i++) {
+            const u = waitingOn(s)[0];
+            if (!u) break;
+            const cmd = decideBotCommand(s, u);
+            s = applyCommand(s, u, cmd, Date.now());
+            if (cmd.type === 'swing') break;
+          }
+        } catch {
+          return newDemo(); // a decorative board should never take the page down
         }
         return s;
       });
@@ -51,7 +55,6 @@ export const LandingPage: React.FC = () => {
   const { status } = useSession();
   const [params] = useSearchParams();
   const redirect = params.get('redirect') || '/home';
-  const navigate = useNavigate();
   const [tab, setTab] = useState<'guest' | 'signin' | 'signup'>('guest');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -67,10 +70,9 @@ export const LandingPage: React.FC = () => {
       if (tab === 'guest') await backend.signInGuest(name.trim());
       else if (tab === 'signin') await backend.signIn(email, password);
       else await backend.signUp(email, password, name.trim());
-      navigate(redirect, { replace: true });
+      // Stay busy: the <Navigate> above takes over once the session reports signedIn.
     } catch (err) {
       toast(errorText(err), 'error');
-    } finally {
       setBusy(false);
     }
   };

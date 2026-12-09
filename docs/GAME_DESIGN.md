@@ -16,7 +16,7 @@
 | Goal | How Tidewheel gets there |
 | --- | --- |
 | **A board that is never the same twice — even within a game** | The board is three concentric rings that rotate independently. Which islands face each other changes every round. |
-| **Production you steer, not roll** | Instead of dice, the active player swings the Lamp's beam 1–3 hours. Everyone with a harbor on the lit spoke produces — so your choice always helps someone. |
+| **Production you steer, not roll** | Instead of dice, the active player swings the Lamp's twin beams 1–3 hours. Everyone with a harbor on either lit spoke produces — so your choice always helps someone. |
 | **Everyone is engaged on every turn** | Production happens on every player's turn, for every player. Trade offers can be accepted by anyone. |
 | **Interaction without "take that" cruelty** | Pulling a current can break an opponent's alignment, but it also costs you an action and coins, and it is visible to everyone. |
 | **A clear early / mid / late arc** | Three *Watches* (eras) with their own charter decks, and a majority scoring (*Reckoning*) at the end of each Watch. |
@@ -91,7 +91,8 @@ Islands are shuffled within their ring at the start of each game.
 
 ### 5.1 Swing the Lamp (mandatory)
 Advance the beam **1, 2 or 3 hours** clockwise (some charters and currents change this range).
-The three islands on the lit spoke wake: every harbor there gives its owner **1 good** of that island's type
+The Lamp has **twin beams** pointing in opposite directions, so it lights hour *H* and hour *H + 6*.
+The six islands on the two lit spokes wake: every harbor there gives its owner **1 good** of that island's type
 (a Lantern Tower gives **2**). If *you* gained nothing from your own swing you earn the
 **Lamplighter's wage: 1 coin**.
 
@@ -101,7 +102,7 @@ You may take the same action twice, except *Pull the Current* (once per turn).
 | Action | Effect |
 | --- | --- |
 | **Found a Harbor** | Pay the ring's cost and place a harbor on an island with a free berth. Outer: anywhere. Middle/Inner: must be **adjacent right now** to an island where you have a harbor. Costs — Outer: Timber + Kelp. Middle: Timber + Kelp + Salt. Inner: Timber + Salt + Pearl. |
-| **Raise a Tower** | Upgrade one of your harbors to a Lantern Tower: 2 Timber + 1 Salt + 1 Pearl. Produces 2, counts double in Reckonings, worth 3 VP instead of 1. |
+| **Raise a Tower** | Upgrade one of your harbors to a Lantern Tower: 2 Timber + 2 Salt. Produces 2, counts double in Reckonings, worth 3 VP instead of 1. |
 | **Trade** | Up to 3 transactions with the Tide Market. Sell: gain the price, price drops 1. Buy: pay price + 1, price rises 1. |
 | **Deliver an Order** | Pay the goods on a face-up Order. Port orders: pay **1 coin per hour** between the port and your nearest outer-ring harbor (0 if aligned). Lamp orders: you need a harbor in the inner ring. Gain the Order's VP and coins plus the port's bonus. |
 | **Commission a Charter** | Pay its cost and add a face-up Charter to your tableau. |
@@ -127,9 +128,9 @@ For each ring, count presence (harbor = 1, tower = 2). Most presence scores the 
 
 | Ring | 1st | 2nd |
 | --- | --- | --- |
-| Outer | 4 | 2 |
-| Middle | 6 | 3 |
-| Inner | 8 | 4 |
+| Outer | 3 | 1 |
+| Middle | 4 | 2 |
+| Inner | 6 | 3 |
 
 Ties for first share `floor((1st + 2nd) / 2)` each and no second place is awarded; ties for second each score `floor(2nd / 2)`, at least 1.
 
@@ -172,3 +173,11 @@ See `packages/engine/src/content/` for the full, data-driven card lists. Each Ch
 * The Lamplighter's wage keeps an unlucky swing from being worthless.
 * Market spread (buy at price + 1) makes round-trip arbitrage lose money while still letting you convert goods.
 * Distance fees cap at 6 coins (half the wheel), and Pull costs 2 — pulling is efficient only when it saves you 3+ coins or breaks a rival.
+
+## Balance log
+
+Changes made after simulating several hundred bot games (see `packages/engine/test/engine.test.ts`):
+
+* **Twin beams.** With one spoke lit, too few harbors produced each turn and games stalled. Lighting *H* and *H + 6* roughly doubles production without adding a second decision.
+* **Lower Reckoning values** (were 4/2, 6/3, 8/4). Majorities were deciding most games on their own; now deliveries and charters matter as much as presence.
+* **Cheaper towers** (were 2 Timber + 1 Salt + 1 Pearl). Towers now cost only common goods, so they are a real mid-game option rather than a late luxury. The Lampwright patron pays +3 VP per tower to match.

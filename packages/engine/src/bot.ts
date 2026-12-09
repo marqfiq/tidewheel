@@ -1,5 +1,5 @@
 // A heuristic autopilot. It plays reasonably, never stalls, and is deterministic.
-import { GOOD_INFO, RINGS } from './content/board.js';
+import { GOOD_INFO, MARKET_MAX, RINGS } from './content/board.js';
 import { CHARTER_BY_ID } from './content/charters.js';
 import { ORDER_BY_ID } from './content/orders.js';
 import { previewLight, registerBot } from './game.js';
@@ -133,7 +133,7 @@ export function decideBotCommand(state: GameState, uid: string): Command {
   if (target) {
     const need = missing(player, target.goods);
     const needList = GOODS.flatMap((g) => Array(need[g] ?? 0).fill(g) as Good[]);
-    const price = needList.reduce((a, g) => a + state.market[g] + 1, 0);
+    const price = buyTotal(state, needList);
     if (needList.length > 0 && needList.length <= 2 && price <= player.coins - 1) {
       candidates.push({ score: 3 + target.vp * 0.3, cmd: { type: 'trade', ops: needList.map((g) => ({ op: 'buy' as const, good: g })) } });
     }
@@ -144,7 +144,7 @@ export function decideBotCommand(state: GameState, uid: string): Command {
   if (player.towersLeft > 0 && myHarbors >= 3) {
     const need = missing(player, towerCost(state, uid));
     const needList = GOODS.flatMap((g) => Array(need[g] ?? 0).fill(g) as Good[]);
-    const price = needList.reduce((a, g) => a + state.market[g] + 1, 0);
+    const price = buyTotal(state, needList);
     if (needList.length > 0 && needList.length <= 2 && price <= player.coins) {
       candidates.push({ score: myHarbors >= 4 ? 5.8 : 4.2, cmd: { type: 'trade', ops: needList.map((g) => ({ op: 'buy' as const, good: g })) } });
     }
@@ -165,3 +165,14 @@ export function decideBotCommand(state: GameState, uid: string): Command {
 }
 
 registerBot(decideBotCommand);
+
+/** Total cost of buying these goods in order; each purchase raises that good's price by 1. */
+function buyTotal(state: GameState, goods: Good[]): number {
+  const market = { ...state.market };
+  let total = 0;
+  for (const g of goods) {
+    total += market[g] + 1;
+    market[g] = Math.min(MARKET_MAX, market[g] + 1);
+  }
+  return total;
+}

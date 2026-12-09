@@ -92,7 +92,7 @@ export class FirebaseBackend implements Backend {
       return res.data;
     } catch (err) {
       const e = err as { message?: string };
-      throw new Error((e.message || 'Request failed').replace(/^.*?:\s*/, ''));
+      throw new Error(e.message || 'Request failed');
     }
   }
 
@@ -127,18 +127,27 @@ export class FirebaseBackend implements Backend {
       }
       this.trackPresence(user.uid);
       let ensured = false;
-      profileUnsub = onSnapshot(doc(this.db, 'users', user.uid), (snap) => {
-        if (!snap.exists()) {
-          cb({ status: 'loading', uid: user.uid, profile: null, email: user.email });
-          if (!ensured) {
-            ensured = true;
-            const pending = sessionStorage.getItem('tidewheel_pending_name') || 'Sailor';
-            this.call('ensureProfile', { displayName: pending, isGuest: user.isAnonymous }).catch(() => undefined);
+      const listen = (): void => {
+        profileUnsub?.();
+        profileUnsub = onSnapshot(doc(this.db, 'users', user.uid), (snap) => {
+          if (this.auth.currentUser?.uid !== user.uid) return;
+          if (!snap.exists()) {
+            cb({ status: 'loading', uid: user.uid, profile: null, email: user.email });
+            if (!ensured) {
+              ensured = true;
+              const pending = sessionStorage.getItem('tidewheel_pending_name') || 'Sailor';
+              // A listener opened while the auth token is still settling can miss the create,
+              // so re-attach once the server confirms the profile exists.
+              this.call('ensureProfile', { displayName: pending, isGuest: user.isAnonymous })
+                .then(() => { if (this.auth.currentUser?.uid === user.uid) listen(); })
+                .catch((err) => console.error('[tidewheel] ensureProfile failed', err));
+            }
+            return;
           }
-          return;
-        }
-        cb({ status: 'signedIn', uid: user.uid, profile: snap.data() as UserProfile, email: user.email });
-      });
+          cb({ status: 'signedIn', uid: user.uid, profile: snap.data() as UserProfile, email: user.email });
+        }, (err) => console.error('[tidewheel] profile listener failed', err));
+      };
+      listen();
     });
     return () => {
       profileUnsub?.();

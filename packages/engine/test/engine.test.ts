@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyCommand,
+  decideBotCommand,
+  waitingOn,
   buildGameResult,
   computeRatingChanges,
   createGame,
@@ -233,6 +235,24 @@ describe('hidden information', () => {
 });
 
 describe('full games', () => {
+  it('every bot move is legal (no autopilot fallback)', () => {
+    for (let seed = 1; seed <= 150; seed++) {
+      const n = 2 + (seed % 3);
+      let s = createGame({
+        id: `strict${seed}`,
+        seed,
+        now: NOW,
+        players: Array.from({ length: n }, (_, i) => ({ uid: `p${i}`, name: `P${i}`, color: (['coral', 'teal', 'amber', 'violet'] as const)[i], isBot: true })),
+      });
+      for (let i = 0; i < 4000 && s.phase !== 'finished'; i++) {
+        const u = waitingOn(s)[0];
+        const cmd = decideBotCommand(s, u);
+        expect(() => { s = applyCommand(s, u, cmd, NOW + i); }, `seed ${seed}: ${JSON.stringify(cmd)}`).not.toThrow();
+      }
+      expect(s.phase).toBe('finished');
+    }
+  });
+
   it('bots finish hundreds of games without errors', () => {
     const totals: number[] = [];
     const patronWins: Record<string, number> = {};

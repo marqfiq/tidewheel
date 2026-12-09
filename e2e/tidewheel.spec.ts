@@ -1,6 +1,17 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
+
+const FIREBASE = process.env.E2E_FIREBASE === '1';
+
+/** Two independent players. The local sandbox shares one browser context (one localStorage)
+ * with a session per tab; Firebase Auth keeps one user per context, so it needs two contexts. */
+async function twoPages(browser: Browser): Promise<[Page, Page, () => Promise<void>]> {
+  const a = await browser.newContext();
+  const b = FIREBASE ? await browser.newContext() : a;
+  return [await a.newPage(), await b.newPage(), async () => { await a.close(); if (b !== a) await b.close(); }];
+}
 
 async function guest(page: Page, name: string) {
+  page.on('console', (m) => { if (m.type() === 'error') console.log(`[${name}] ${m.text().slice(0, 400)}`); });
   await page.goto('/');
   // Tabs share localStorage: make sure this tab starts signed out.
   if (await page.getByLabel('Sign out').count()) {
@@ -9,6 +20,7 @@ async function guest(page: Page, name: string) {
   await page.getByLabel('Display name').fill(name);
   await page.getByRole('button', { name: 'Set sail as a guest' }).click();
   await page.waitForURL('**/home');
+  await expect(page.getByTestId('nav-profile')).toContainText(name);
 }
 
 async function clickLegalIsland(page: Page) {
@@ -24,8 +36,7 @@ test('landing page renders the board and the auth panel', async ({ page }) => {
 });
 
 test('two players share a live ranked table, chat, befriend and finish', async ({ browser }) => {
-  const ctx = await browser.newContext();
-  const host = await ctx.newPage();
+  const [host, guestPage, close] = await twoPages(browser);
   await guest(host, 'Ada Host');
   await host.getByTestId('create-table').click();
   await host.getByLabel('Table name').fill('E2E Table');
@@ -34,7 +45,6 @@ test('two players share a live ranked table, chat, befriend and finish', async (
   await host.waitForURL('**/room/*');
   const code = (await host.getByTestId('room-code').innerText()).trim();
 
-  const guestPage = await ctx.newPage();
   await guest(guestPage, 'Bram Guest');
   await guestPage.goto(`/room/${code}`);
   await expect(guestPage.getByTestId('seats')).toContainText('Bram Guest');
@@ -100,7 +110,7 @@ test('two players share a live ranked table, chat, befriend and finish', async (
   await host.goto('/leaderboard');
   await expect(host.getByTestId('leaderboard')).toContainText('Ada Host');
   await expect(host.getByTestId('leaderboard')).toContainText('Bram Guest');
-  await ctx.close();
+  await close();
 });
 
 test('solo game against bots reaches the final reckoning', async ({ page }) => {

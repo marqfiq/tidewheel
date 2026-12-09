@@ -1,0 +1,76 @@
+rules_version = '2';
+
+// Every game, room, friendship and profile mutation goes through the `api` Cloud Function,
+// which runs the rules engine inside a transaction. Clients may only read, post chat
+// messages to rooms they belong to, and mark their own notifications read.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isUser(uid) { return signedIn() && request.auth.uid == uid; }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow write: if false;
+
+      match /friends/{friendUid} {
+        allow read: if isUser(uid);
+        allow write: if false;
+      }
+      match /notifications/{id} {
+        allow read: if isUser(uid);
+        allow update: if isUser(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+          && request.resource.data.read == true;
+        allow create, delete: if false;
+      }
+    }
+
+    match /friendRequests/{id} {
+      allow read: if signedIn() && (resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+      allow write: if false;
+    }
+
+    match /rooms/{roomId} {
+      allow read: if signedIn();
+      allow write: if false;
+
+      match /chat/{msgId} {
+        allow read: if signedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.memberUids;
+        allow create: if signedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.memberUids
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 300
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 24
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    match /games/{gameId} {
+      // The public view holds no secrets: patrons, deck order and the seed are removed.
+      allow read: if signedIn();
+      allow write: if false;
+
+      match /private/{uid} {
+        allow read: if isUser(uid);
+        allow write: if false;
+      }
+      match /server/{doc} {
+        allow read, write: if false;
+      }
+      match /commands/{commandId} {
+        allow read, write: if false;
+      }
+    }
+
+    match /results/{gameId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+  }
+}
