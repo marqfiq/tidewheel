@@ -1,0 +1,46 @@
+{
+  "name": "tidewheel",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tidewheel: Lanterns of the Turning Sea — a live multiplayer board game for the browser",
+  "type": "module",
+  "workspaces": [
+    "packages/engine",
+    "functions"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "dev:firebase": "firebase emulators:start",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "lint": "eslint src packages/engine/src functions/src --max-warnings 0",
+    "typecheck": "tsc -p packages/engine --noEmit && tsc -p functions --noEmit && tsc --noEmit",
+    "build:engine": "npm run build --workspace=@tidewheel/engine",
+    "build": "npm run build:engine && tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173 --strictPort"
+  },
+  "dependencies": {
+    "@tidewheel/engine": "1.0.0",
+    "firebase": "^11.0.1",
+    "lucide-react": "^0.454.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.28.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.14.0",
+    "@playwright/test": "^1.48.2",
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/node": "^20.17.6",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.3",
+    "eslint": "^9.14.0",
+    "eslint-plugin-react-hooks": "^5.0.0",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.6.3",
+    "typescript-eslint": "^8.14.0",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.5"
+  }
+}
