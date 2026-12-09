@@ -3,7 +3,7 @@ import { Send } from 'lucide-react';
 import type { PlayerColor } from '@tidewheel/engine';
 import { backend, useChat, useSession } from '../backend';
 import { PLAYER_HEX } from './art';
-import { toast } from './ui';
+import { toast, Form } from './ui';
 
 export const Chat: React.FC<{ roomId: string; colors?: Record<string, PlayerColor>; className?: string; canChat?: boolean }> = ({
   roomId,
@@ -54,12 +54,12 @@ export const Chat: React.FC<{ roomId: string; colors?: Record<string, PlayerColo
         )}
       </div>
       {canChat && (
-        <form onSubmit={send} className="mt-2 flex gap-2">
+        <Form onSubmit={send} className="mt-2 flex gap-2">
           <input className="input !py-2 text-sm" value={text} onChange={(e) => setText(e.target.value)} placeholder="Message the table…" maxLength={300} aria-label="Chat message" />
           <button className="btn btn-ghost !px-3" type="submit" aria-label="Send">
             <Send size={16} />
           </button>
-        </form>
+        </Form>
       )}
     </div>
   );

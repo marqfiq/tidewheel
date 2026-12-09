@@ -23,6 +23,12 @@ async function guest(page: Page, name: string) {
   await expect(page.getByTestId('nav-profile')).toContainText(name);
 }
 
+/** Guests get the walkthrough when their game starts: close it to play on. */
+async function skipTour(page: Page) {
+  await page.getByTestId('tour-skip').click();
+  await expect(page.getByTestId('walkthrough')).toHaveCount(0);
+}
+
 async function clickLegalIsland(page: Page) {
   const id = await page.locator('path.legal-glow').first().evaluate((el) => el.parentElement!.getAttribute('data-island'));
   await page.locator(`[data-island="${id}"] path`).first().click({ force: true });
@@ -72,6 +78,8 @@ test('two players share a live ranked table, chat, befriend and finish', async (
   await guestPage.waitForURL('**/game/*');
 
   // Both choose patrons; the game moves to placement.
+  await skipTour(host);
+  await skipTour(guestPage);
   await host.locator('[data-patron]').first().click();
   await guestPage.locator('[data-patron]').first().click();
   await expect(host.getByTestId('turn-indicator')).not.toContainText('everyone');
@@ -119,6 +127,7 @@ test('solo game against bots reaches the final reckoning', async ({ page }) => {
   await page.waitForURL('**/room/*');
   await page.getByTestId('start-game').click();
   await page.waitForURL('**/game/*');
+  await skipTour(page);
   await page.locator('[data-patron]').first().click();
   for (let step = 0; step < 300; step++) {
     if (await page.getByTestId('final-scores').count()) break;
@@ -129,4 +138,33 @@ test('solo game against bots reaches the final reckoning', async ({ page }) => {
   }
   await expect(page.getByTestId('final-scores')).toBeVisible();
   await expect(page.getByTestId('final-scores')).toContainText('Solo Sailor');
+});
+
+test('walkthrough opens for a new guest, steps through the board and can be replayed', async ({ page }) => {
+  await guest(page, 'New Sailor');
+  await page.getByTestId('quick-bots').click();
+  await page.waitForURL('**/room/*');
+  await page.getByTestId('start-game').click();
+  await page.waitForURL('**/game/*');
+
+  const tour = page.getByTestId('walkthrough');
+  await expect(tour).toContainText('The goal of the game is to win.');
+  let steps = 0;
+  while (await page.getByRole('button', { name: 'Next' }).count()) {
+    await page.getByTestId('tour-next').click();
+    steps += 1;
+  }
+  expect(steps).toBeGreaterThan(8);
+  await expect(tour).toContainText('Ready to sail');
+  await page.getByRole('button', { name: 'Start playing' }).click();
+  await expect(tour).toHaveCount(0);
+
+  // Finished once: a reload does not reopen it, but the first-round button does.
+  await page.reload();
+  await expect(page.getByTestId('view-walkthrough')).toBeVisible();
+  await expect(tour).toHaveCount(0);
+  await page.getByTestId('view-walkthrough').click();
+  await expect(tour).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(tour).toHaveCount(0);
 });

@@ -46,8 +46,9 @@ export const RulesPage: React.FC = () => {
         </header>
 
         <Section id="goal" title="The goal">
+          <p>The goal of the game is to win.</p>
           <p>
-            Score the most <b>victory points (VP)</b> over 9 rounds (or 6 in a quick game), divided into three <b>Watches</b>. VP come from harbors and towers, delivered orders, charters, the majority <b>Reckonings</b> at the end of each Watch, and your secret <b>Patron</b>.
+            And how you win is to score the most <b>victory points (VP)</b> over 9 rounds (or 6 in a quick game), divided into three <b>Watches</b>. VP come from harbors and towers, delivered orders, charters, the majority <b>Reckonings</b> at the end of each Watch, and your secret <b>Patron</b>.
           </p>
         </Section>
 

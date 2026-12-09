@@ -126,3 +126,31 @@ export function timeAgo(t: number): string {
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
   return `${Math.floor(s / 86400)}d ago`;
 }
+
+/** A <form> that never relies on native submission. Sandboxed frames without `allow-forms`
+ * block submission before the submit event fires, so submit buttons and Enter in a field
+ * call `onSubmit` directly (after the browser's own field validation). */
+export function Form({ onSubmit, children, ...rest }: Omit<React.FormHTMLAttributes<HTMLFormElement>, 'onSubmit'> & { onSubmit: (e: React.FormEvent) => void }): React.ReactElement {
+  const fire = (e: React.SyntheticEvent, form: HTMLFormElement) => {
+    e.preventDefault();
+    if (!form.reportValidity()) return;
+    onSubmit(e as unknown as React.FormEvent);
+  };
+  return (
+    <form
+      {...rest}
+      noValidate
+      onSubmit={(e) => fire(e, e.currentTarget)}
+      onClickCapture={(e) => {
+        const btn = (e.target as HTMLElement).closest('button');
+        if (btn && btn.type === 'submit' && !btn.disabled) fire(e, e.currentTarget);
+      }}
+      onKeyDown={(e) => {
+        const t = e.target as HTMLElement;
+        if (e.key === 'Enter' && t.tagName === 'INPUT' && !e.nativeEvent.isComposing) fire(e, e.currentTarget);
+      }}
+    >
+      {children}
+    </form>
+  );
+}
