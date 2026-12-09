@@ -68,7 +68,7 @@ export const ActionPanel: React.FC<Props> = ({ game, me, send, busy, mode, setMo
             return (
               <button
                 key={s}
-                className="btn btn-ghost !justify-start !py-2.5 text-left hover:!border-lamp/60"
+                className="btn btn-ghost w-full min-w-0 !justify-start !whitespace-normal !py-2.5 text-left hover:!border-lamp/60"
                 disabled={busy}
                 onMouseEnter={() => setPreviewHour(hour)}
                 onMouseLeave={() => setPreviewHour(null)}
@@ -85,7 +85,7 @@ export const ActionPanel: React.FC<Props> = ({ game, me, send, busy, mode, setMo
                   <span className="block text-sm font-semibold">
                     {ROMAN_HOURS[hour]} & {ROMAN_HOURS[(hour + 6) % 12]}
                   </span>
-                  <span className="block truncate text-xs text-mist">
+                  <span className="block text-xs leading-snug text-mist">
                     You: {mineHasGoods ? gainsText(mine) : `wage (coins)${mine?.coins ? ` +${gainsText(mine)}` : ''}`}
                     {Object.entries(gains)
                       .filter(([u]) => u !== me)

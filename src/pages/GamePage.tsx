@@ -195,7 +195,7 @@ export const GamePage: React.FC = () => {
 
       <div className="grid gap-3 lg:grid-cols-[280px_minmax(0,1fr)_380px]">
         {/* Left: houses */}
-        <div className="order-2 space-y-3 lg:order-1">
+        <div className="order-2 min-w-0 space-y-3 lg:order-1">
           <PlayersPanel game={game} me={me} presence={presence} />
           {priv?.patron && (
             <div>
@@ -253,7 +253,7 @@ export const GamePage: React.FC = () => {
         </div>
 
         {/* Right: actions + tabs */}
-        <div className="order-3 space-y-3">
+        <div className="order-3 min-w-0 space-y-3">
           {game.phase === 'finished' ? (
             <FinalScores game={game} />
           ) : game.phase === 'patrons' && me ? (
