@@ -4,7 +4,7 @@ import { Anchor, Compass, Lamp, RefreshCw, Swords, Users } from 'lucide-react';
 import { applyCommand, createGame, decideBotCommand, waitingOn, type GameState } from '@tidewheel/engine';
 import { backend, errorText, useSession } from '../backend';
 import { Wheel } from '../components/Wheel';
-import { toast } from '../components/ui';
+import { toast, Form } from '../components/ui';
 
 function newDemo(): GameState {
   let s = createGame({
@@ -94,7 +94,7 @@ export const LandingPage: React.FC = () => {
             Three rings of islands drift around a great lighthouse, each turning at its own pace. Swing the beam to wake the islands, found harbors as the rings align, pull the currents against your rivals — and become the greatest house before the third watch ends.
           </p>
 
-          <form onSubmit={submit} className="panel mt-7 max-w-md p-5" data-testid="auth-panel">
+          <Form onSubmit={submit} className="panel mt-7 max-w-md p-5" data-testid="auth-panel">
             <div className="mb-4 grid grid-cols-3 gap-1 rounded-xl bg-black/30 p-1 text-sm font-semibold">
               {(
                 [
@@ -125,7 +125,7 @@ export const LandingPage: React.FC = () => {
                 {tab === 'guest' ? 'Guests can play, chat and climb the ladder. Save your progress later by adding an email.' : tab === 'signup' ? 'Your rating, friends and history follow you everywhere.' : 'Welcome back, captain.'}
               </p>
             </div>
-          </form>
+          </Form>
         </div>
       </section>
 

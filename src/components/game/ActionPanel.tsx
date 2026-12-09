@@ -17,6 +17,10 @@ import {
   sellBonus,
   towerCost,
   tradeLimit,
+  deliveryAccess,
+  wageFor,
+  ORDER_BY_ID,
+  CHARTER_BY_ID,
   type Command,
   type GameState,
   type Good,
@@ -27,6 +31,14 @@ import {
 import { CoinIcon, GoodIcon, PLAYER_HEX } from '../art';
 import { CostRow, GoodsCount } from '../Cards';
 import { Modal } from '../ui';
+import { ACTIONS } from '../../content/help';
+
+/** "1 Salt, 2 Pearl" for the goods in `need` that `have` lacks; '' when nothing is missing. */
+export function missingText(have: Goods, need: Goods): string {
+  return GOODS.filter((g) => (need[g] ?? 0) > (have[g] ?? 0))
+    .map((g) => `${(need[g] ?? 0) - (have[g] ?? 0)} ${GOOD_INFO[g].name}`)
+    .join(', ');
+}
 
 export type BoardMode = null | 'found' | 'tower';
 export type SideTab = 'orders' | 'charters' | 'market' | 'log' | 'chat';
@@ -52,19 +64,25 @@ export const ActionPanel: React.FC<Props> = ({ game, me, send, busy, mode, setMo
   if (game.phase === 'lamp') {
     const { min, max } = lampRange(g, me);
     const steps = Array.from({ length: max - min + 1 }, (_, i) => min + i);
+    const wage = wageFor(g, me);
     return (
       <div className="space-y-3" data-testid="lamp-panel">
         <div className="flex items-center gap-2">
           <Lamp className="text-lamp" size={20} />
-          <h3 className="font-display text-lg font-bold">Swing the Lamp</h3>
+          <h3 className="font-display text-lg font-bold">Swing the light</h3>
         </div>
-        <p className="text-sm text-mist">Choose how far the twin beams travel. Every harbor on the lit spokes produces — for everyone. Hover to preview.</p>
+        <p className="text-sm text-mist">
+          Move the light {min === max ? min : `${min} to ${max}`} hours clockwise. The beams point in two opposite directions, and every harbor on a lit island produces a good for its owner, including your rivals’. Hover an option to see it on the board.
+        </p>
         <div className="grid gap-2">
           {steps.map((s) => {
             const hour = (game.beam + s) % 12;
             const gains = previewLight(g, hour);
             const mine = gains[me];
             const mineHasGoods = mine && GOODS.some((x) => (mine[x] ?? 0) > 0);
+            const others = Object.entries(gains)
+              .filter(([u]) => u !== me)
+              .map(([u, gg]) => `${game.players[u].name} ${gainsText(gg)}`);
             return (
               <button
                 key={s}
@@ -83,14 +101,13 @@ export const ActionPanel: React.FC<Props> = ({ game, me, send, busy, mode, setMo
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-lamp/15 font-display text-lg font-black text-lamp">{s}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold">
-                    {ROMAN_HOURS[hour]} & {ROMAN_HOURS[(hour + 6) % 12]}
+                    {s} hour{s > 1 ? 's' : ''} · lights {ROMAN_HOURS[hour]} & {ROMAN_HOURS[(hour + 6) % 12]}
+                  </span>
+                  <span className={`block text-xs leading-snug ${mineHasGoods ? 'text-emerald-300' : 'text-amber-200'}`}>
+                    You get: {mineHasGoods ? gainsText(mine) : `${wage} coin${wage > 1 ? 's' : ''} (none of your harbors lit)`}
                   </span>
                   <span className="block text-xs leading-snug text-mist">
-                    You: {mineHasGoods ? gainsText(mine) : `wage (coins)${mine?.coins ? ` +${gainsText(mine)}` : ''}`}
-                    {Object.entries(gains)
-                      .filter(([u]) => u !== me)
-                      .map(([u, gg]) => ` · ${game.players[u].name}: ${gainsText(gg)}`)
-                      .join('')}
+                    {others.length ? `Others get: ${others.join(' · ')}` : 'Nobody else gets anything.'}
                   </span>
                 </span>
               </button>
@@ -101,26 +118,40 @@ export const ActionPanel: React.FC<Props> = ({ game, me, send, busy, mode, setMo
     );
   }
 
-  // Actions phase
+  // Actions phase: every button says what it does, and why it is unavailable when it is.
   const fCostOuter = foundCost(g, me, 0);
-  const canTower = p.towersLeft > 0 && hasGoods(p, towerCost(g, me)) && game.islands.some((i) => i.harbors.some((h) => h.owner === me && !h.tower));
+  const myHarbors = game.islands.filter((i) => i.harbors.some((h) => h.owner === me && !h.tower)).length;
+  const canTower = p.towersLeft > 0 && hasGoods(p, towerCost(g, me)) && myHarbors > 0;
   const anyFound = p.harborsLeft > 0 && ([0, 1, 2] as RingIndex[]).some((r) => hasGoods(p, foundCost(g, me, r)));
   const noActions = game.actionsLeft <= 0;
   const pc = pullCost(g, me);
-  const canPull = !noActions && game.pulledThisTurn < maxPulls(g, me) && p.coins >= pc;
+  const readyOrders = game.orderDisplay.filter((id) => {
+    const access = deliveryAccess(g, me, ORDER_BY_ID[id]);
+    return access && hasGoods(p, ORDER_BY_ID[id].goods) && p.coins >= access.coins;
+  }).length;
+  const affordableCharters = game.charterDisplay.filter((id) => {
+    const { coins = 0, ...goods } = CHARTER_BY_ID[id].cost;
+    return hasGoods(p, goods) && p.coins >= coins;
+  }).length;
+  const out = 'No actions left';
+  const foundWhy = noActions ? out : p.harborsLeft <= 0 ? 'All your harbors are built' : anyFound ? '' : `Need ${missingText(p.goods, fCostOuter)} for the outer ring`;
+  const towerWhy = noActions ? out : p.towersLeft <= 0 ? 'No towers left' : myHarbors === 0 ? 'No harbor to upgrade' : canTower ? '' : `Need ${missingText(p.goods, towerCost(g, me))}`;
+  const pullWhy = noActions ? out : game.pulledThisTurn >= maxPulls(g, me) ? 'Already used this turn' : p.coins < pc ? `Need ${pc} coins` : '';
 
-  const btn = (label: string, icon: React.ReactNode, onClick: () => void, enabled: boolean, sub?: React.ReactNode, active?: boolean, testId?: string) => (
+  const btn = (key: keyof typeof ACTIONS, icon: React.ReactNode, onClick: () => void, why: string, sub?: React.ReactNode, active?: boolean) => (
     <button
-      className={`btn btn-ghost !h-auto !flex-col !items-start !gap-0.5 !px-3 !py-2 text-left ${active ? '!border-lamp !bg-lamp/15' : ''}`}
-      disabled={!enabled || busy}
+      className={`btn btn-ghost !h-auto !flex-col !items-start !justify-start !gap-0.5 !whitespace-normal !px-3 !py-2 text-left ${active ? '!border-lamp !bg-lamp/15' : ''}`}
+      disabled={Boolean(why) || busy}
       onClick={onClick}
-      data-testid={testId}
+      title={ACTIONS[key].plain}
+      data-testid={`act-${key}`}
     >
       <span className="flex items-center gap-1.5 text-sm font-semibold">
         {icon}
-        {label}
+        {ACTIONS[key].name}
       </span>
-      {sub && <span className="text-[0.7rem] font-normal text-mist">{sub}</span>}
+      <span className="text-[0.7rem] font-normal leading-snug text-foam/75">{ACTIONS[key].plain}</span>
+      <span className={`text-[0.7rem] font-semibold ${why ? 'text-ember/90' : 'text-lampglow'}`}>{why || sub}</span>
     </button>
   );
 
@@ -145,14 +176,14 @@ export const ActionPanel: React.FC<Props> = ({ game, me, send, busy, mode, setMo
       )}
 
       <div className="grid grid-cols-2 gap-2">
-        {btn('Found harbor', <Anchor size={15} />, () => setMode(mode === 'found' ? null : 'found'), !noActions && anyFound, <>Outer <CostRow cost={fCostOuter} size={13} /></>, mode === 'found', 'act-found')}
-        {btn('Raise tower', <Castle size={15} />, () => setMode(mode === 'tower' ? null : 'tower'), !noActions && canTower, <CostRow cost={towerCost(g, me)} size={13} />, mode === 'tower', 'act-tower')}
-        {btn('Deliver order', <Truck size={15} />, () => setTab('orders'), !noActions, 'pick from Orders', false, 'act-deliver')}
-        {btn('Commission', <ScrollText size={15} />, () => setTab('charters'), !noActions, 'pick from Charters', false, 'act-commission')}
-        {btn('Trade', <ShoppingBag size={15} />, () => setTab('market'), !noActions, `up to ${tradeLimit(g, me)} deals`, false, 'act-trade')}
-        {btn('Pull current', <RotateCw size={15} />, () => setPullOpen(true), canPull, `${pc} coins · turn a ring now`, false, 'act-pull')}
-        {btn('Forage', <Leaf size={15} />, () => setForageOpen(true), !noActions, '2 coins or 1 common', false, 'act-forage')}
-        {btn('Offer trade', <Handshake size={15} />, () => setOfferOpen(true), !game.offerUsedThisTurn && !game.offer, 'free · to all players', false, 'act-offer')}
+        {btn('found', <Anchor size={15} />, () => setMode(mode === 'found' ? null : 'found'), foundWhy, <span className="inline-flex items-center gap-1">Outer ring: <CostRow cost={fCostOuter} size={13} /></span>, mode === 'found')}
+        {btn('tower', <Castle size={15} />, () => setMode(mode === 'tower' ? null : 'tower'), towerWhy, <CostRow cost={towerCost(g, me)} size={13} />, mode === 'tower')}
+        {btn('deliver', <Truck size={15} />, () => setTab('orders'), noActions ? out : '', readyOrders ? `${readyOrders} ready now: see Orders` : 'None ready yet: see Orders')}
+        {btn('commission', <ScrollText size={15} />, () => setTab('charters'), noActions ? out : '', affordableCharters ? `${affordableCharters} affordable: see Charters` : 'See Charters')}
+        {btn('trade', <ShoppingBag size={15} />, () => setTab('market'), noActions ? out : '', `Up to ${tradeLimit(g, me)} deals: see Market`)}
+        {btn('pull', <RotateCw size={15} />, () => setPullOpen(true), pullWhy, `${pc} coins`)}
+        {btn('forage', <Leaf size={15} />, () => setForageOpen(true), noActions ? out : '', 'Always available')}
+        {btn('offer', <Handshake size={15} />, () => setOfferOpen(true), game.offerUsedThisTurn ? 'Already offered this turn' : game.offer ? 'An offer is already open' : '', 'Free: no action used')}
       </div>
 
       <button className={`btn w-full !py-2.5 ${noActions ? 'btn-lamp' : 'btn-ghost'}`} disabled={busy} onClick={() => send({ type: 'endTurn' })} data-testid="end-turn">

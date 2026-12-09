@@ -136,6 +136,11 @@ Ties for first share `floor((1st + 2nd) / 2)` each and no second place is awarde
 
 ### Watches
 A standard game is **9 rounds** (3 Watches × 3 rounds). A quick game is 6 rounds.
+
+### Turn order and Last Light
+The first player rotates one seat each round. The exception is **Last Light**, the last round of each Watch:
+houses take their turns in order of visible score, highest first, with ties kept in the normal rotation order.
+The trailing house therefore makes the last move before every Reckoning (and before the end of the game).
 At each new Watch the Charter display is swept and refilled from that Watch's deck.
 
 ---
@@ -181,3 +186,4 @@ Changes made after simulating several hundred bot games (see `packages/engine/te
 * **Twin beams.** With one spoke lit, too few harbors produced each turn and games stalled. Lighting *H* and *H + 6* roughly doubles production without adding a second decision.
 * **Lower Reckoning values** (were 4/2, 6/3, 8/4). Majorities were deciding most games on their own; now deliveries and charters matter as much as presence.
 * **Cheaper towers** (were 2 Timber + 1 Salt + 1 Pearl). Towers now cost only common goods, so they are a real mid-game option rather than a late luxury. The Lampwright patron pays +3 VP per tower to match.
+* **Last Light** (turn order). Seat win rates were already within noise (1,500 bot games each: 2p 49/51, 3p 34/32/34, 4p 24/25/27/24), but the rotation gave one seat a structural edge humans would find: in a 3-player standard game the same seat moved last before all three Reckonings, including the final move of the game. Ordering the Watch's last round by score, leader first, spreads the last word across seats (3p: 32/35/33%) and hands it to whoever is behind, a catch-up lever that doesn't touch scores.

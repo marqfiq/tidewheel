@@ -112,6 +112,9 @@ export interface GameState {
   turnInRound: number; // 0-based index into seat order for this round
   order: string[]; // seat order (uids)
   firstPlayerIndex: number; // rotates each round
+  /** This round's turn sequence: the rotation from firstPlayerIndex, or, in the last round of
+   * a Watch (Last Light), by score with the leader first. Absent in games saved before the rule. */
+  turnOrder?: string[];
   activeUid: string | null;
   turnStartedAt: number;
   actionsLeft: number;

@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, MemoryRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useSession } from './backend';
 import { Navbar } from './components/Navbar';
 import { Spinner, Toasts } from './components/ui';
@@ -22,8 +22,13 @@ const RequireAuth: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return <>{children}</>;
 };
 
+// Preview builds (VITE_PREVIEW=true) keep routes in memory: sandboxed viewers only allow plain
+// #name hashes, never path changes.
+const Router: React.FC<{ children: React.ReactNode }> = ({ children }) =>
+  import.meta.env.VITE_PREVIEW === 'true' ? <MemoryRouter>{children}</MemoryRouter> : <BrowserRouter>{children}</BrowserRouter>;
+
 export const App: React.FC = () => (
-  <BrowserRouter>
+  <Router>
     <div className="flex min-h-screen flex-col">
       <Navbar />
       <main className="flex flex-1 flex-col">
@@ -41,5 +46,5 @@ export const App: React.FC = () => (
       </main>
       <Toasts />
     </div>
-  </BrowserRouter>
+  </Router>
 );

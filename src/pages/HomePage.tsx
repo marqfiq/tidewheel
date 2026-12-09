@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Bot, Clock, Crown, DoorOpen, Plus, Trophy } from 'lucide-react';
 import { ratingTitle, type RoomSettings } from '@tidewheel/engine';
 import { backend, useFriends, useLeaderboard, useMyRooms, useOpenRooms, usePresence, useSession } from '../backend';
-import { Avatar, Modal, useAction } from '../components/ui';
+import { Avatar, Modal, useAction, Form } from '../components/ui';
 
 export const SettingsFields: React.FC<{ value: RoomSettings; onChange: (s: RoomSettings) => void; disabled?: boolean }> = ({ value, onChange, disabled }) => (
   <div className="grid grid-cols-2 gap-3 text-sm">
@@ -131,7 +131,7 @@ export const HomePage: React.FC = () => {
               <span className="font-display text-lg font-bold">Practice vs bots</span>
               <span className="text-sm text-mist">A 3-player table with two autopilots.</span>
             </button>
-            <form className="panel flex flex-col gap-2 p-5" onSubmit={join}>
+            <Form className="panel flex flex-col gap-2 p-5" onSubmit={join}>
               <DoorOpen className="text-sky-300" />
               <span className="font-display text-lg font-bold">Join by code</span>
               <div className="flex gap-2">
@@ -140,7 +140,7 @@ export const HomePage: React.FC = () => {
                   Go
                 </button>
               </div>
-            </form>
+            </Form>
           </div>
 
           <section className="panel p-5">
@@ -279,7 +279,7 @@ export const HomePage: React.FC = () => {
       </Modal>
 
       <Modal open={upgradeOpen} onClose={() => setUpgradeOpen(false)} title="Save your progress">
-        <form
+        <Form
           className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
@@ -295,7 +295,7 @@ export const HomePage: React.FC = () => {
           <button className="btn btn-lamp w-full" disabled={busy}>
             Save account
           </button>
-        </form>
+        </Form>
       </Modal>
     </div>
   );

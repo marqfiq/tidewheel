@@ -10,3 +10,4 @@ functions/vendor/
 .env.*.local
 playwright-report/
 test-results/
+dist-preview/

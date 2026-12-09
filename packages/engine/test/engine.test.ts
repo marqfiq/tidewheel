@@ -14,6 +14,9 @@ import {
   deliveryAccess,
   hourOf,
   islandAt,
+  isLastLightRound,
+  roundTurnOrder,
+  visibleScore,
   neighbours,
   newProfile,
   ORDER_BY_ID,
@@ -218,6 +221,56 @@ describe('reckoning', () => {
     expect(reckonRing(s, 0)).toEqual({ a: 2, b: 2 });
     outer[2].harbors.push({ owner: 'a', tower: true });
     expect(reckonRing(s, 0)).toEqual({ a: 3, b: 1 });
+  });
+});
+
+describe('last light', () => {
+  function botUntil(s: GameState, stop: (s: GameState) => boolean): GameState {
+    for (let i = 0; i < 5000 && !stop(s) && s.phase !== 'finished'; i++) {
+      const uid = waitingOn(s)[0];
+      s = applyCommand(s, uid, decideBotCommand(s, uid), NOW + i);
+    }
+    return s;
+  }
+  const threePlayer = (seed: number) =>
+    createGame({
+      id: 'g3',
+      seed,
+      now: NOW,
+      players: ['a', 'b', 'c'].map((uid, i) => ({ uid, name: uid, color: (['coral', 'teal', 'amber'] as const)[i], isBot: true })),
+    });
+
+  it('normal rounds follow the rotating first player', () => {
+    const s = botUntil(threePlayer(5), (x) => x.round === 2 && x.phase === 'lamp');
+    expect(isLastLightRound(s)).toBe(false);
+    const n = s.order.length;
+    expect(s.turnOrder).toEqual(s.order.map((_, i) => s.order[(s.firstPlayerIndex + i) % n]));
+  });
+
+  it('the last round of each Watch is played leader first', () => {
+    for (const seed of [3, 11, 29]) {
+      const s = botUntil(threePlayer(seed), (x) => x.round === 3 && x.phase === 'lamp');
+      expect(isLastLightRound(s)).toBe(true);
+      const scores = s.turnOrder!.map((u) => visibleScore(s, u));
+      expect([...scores].sort((a, b) => b - a)).toEqual(scores);
+      expect(s.activeUid).toBe(s.turnOrder![0]);
+      expect(new Set(s.turnOrder).size).toBe(3);
+    }
+  });
+
+  it('breaks score ties by the normal rotation', () => {
+    const s = botUntil(threePlayer(7), (x) => x.round === 3 && x.phase === 'lamp');
+    for (const i of s.islands) i.harbors = [];
+    for (const uid of s.order) s.players[uid].vp = 0;
+    const n = s.order.length;
+    expect(roundTurnOrder(s)).toEqual(s.order.map((_, i) => s.order[(s.firstPlayerIndex + i) % n]));
+  });
+
+  it('games saved before the rule still play to the end', () => {
+    let s = botUntil(threePlayer(13), (x) => x.round === 2 && x.phase === 'lamp');
+    delete s.turnOrder;
+    s = botUntil(s, () => false);
+    expect(s.phase).toBe('finished');
   });
 });
 

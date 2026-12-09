@@ -4,7 +4,7 @@ import { Crown, Pencil, UserMinus, UserPlus } from 'lucide-react';
 import { ratingTitle } from '@tidewheel/engine';
 import { backend, useFriends, useHistory, usePresence, useProfile, useSession } from '../backend';
 import { PLAYER_HEX } from '../components/art';
-import { Avatar, Modal, Spinner, timeAgo, useAction } from '../components/ui';
+import { Avatar, Modal, Spinner, timeAgo, useAction, Form } from '../components/ui';
 
 export const ProfilePage: React.FC = () => {
   const { uid: id = '' } = useParams();
@@ -143,7 +143,7 @@ export const ProfilePage: React.FC = () => {
       </div>
 
       <Modal open={editing} onClose={() => setEditing(false)} title="Edit profile">
-        <form
+        <Form
           className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
@@ -164,7 +164,7 @@ export const ProfilePage: React.FC = () => {
           <button className="btn btn-lamp w-full" disabled={busy}>
             Save
           </button>
-        </form>
+        </Form>
       </Modal>
     </div>
   );

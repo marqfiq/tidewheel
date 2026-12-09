@@ -3,6 +3,7 @@ import { CHARTERS, CURRENTS, GOOD_INFO, GOODS, PATRONS, PORTS, RINGS, ROMAN_HOUR
 import { CharterCardView, CostRow, CurrentCardView, PatronCardView } from '../components/Cards';
 import { GoodIcon } from '../components/art';
 import { DemoWheel } from './LandingPage';
+import { GLOSSARY, LOOP, PITCH, RingSummary, SCORING } from '../content/help';
 
 const Section: React.FC<{ id: string; title: string; children: React.ReactNode }> = ({ id, title, children }) => (
   <section id={id} className="panel scroll-mt-20 p-6">
@@ -18,6 +19,7 @@ export const RulesPage: React.FC = () => {
       <nav className="hidden lg:block">
         <div className="sticky top-20 space-y-1 text-sm">
           {[
+            ['idea', 'The idea'],
             ['goal', 'The goal'],
             ['board', 'The Turning Sea'],
             ['setup', 'Setup'],
@@ -25,6 +27,7 @@ export const RulesPage: React.FC = () => {
             ['actions', 'Actions'],
             ['round', 'End of round'],
             ['end', 'Scoring'],
+            ['words', 'Words to know'],
             ['online', 'Playing online'],
             ['cards', 'Card gallery'],
           ].map(([id, label]) => (
@@ -45,10 +48,36 @@ export const RulesPage: React.FC = () => {
           <DemoWheel className="w-full" />
         </header>
 
-        <Section id="goal" title="The goal">
+        <Section id="idea" title="The idea">
+          <p>{PITCH}</p>
           <p>
-            Score the most <b>victory points (VP)</b> over 9 rounds (or 6 in a quick game), divided into three <b>Watches</b>. VP come from harbors and towers, delivered orders, charters, the majority <b>Reckonings</b> at the end of each Watch, and your secret <b>Patron</b>.
+            <b>The board is a clock.</b> The Lamp sits fixed in the middle like the centre of a clock, and its two beams point at opposite hours. Three rings of islands turn underneath the light at their own pace, and six ports sit fixed on the rim like the numbers on a clock face. Nothing on the board is random: you can always see how the rings will move this round and the next, so the game rewards planning, not luck.
           </p>
+          <ol className="grid gap-2 sm:grid-cols-2">
+            {LOOP.map((step, i) => (
+              <li key={step.title} className="rounded-xl bg-black/25 p-3">
+                <div className="font-semibold text-foam">
+                  {i + 1}. {step.title}
+                </div>
+                <div className="text-sm text-mist">{step.text}</div>
+              </li>
+            ))}
+          </ol>
+          <RingSummary />
+        </Section>
+
+        <Section id="goal" title="The goal">
+          <p>The goal of the game is to win.</p>
+          <p>
+            And how you win is to score the most <b>victory points (VP)</b> over 9 rounds (or 6 in a quick game), divided into three <b>Watches</b>. VP come from harbors and towers, delivered orders, charters, the majority <b>Reckonings</b> at the end of each Watch, and your secret <b>Patron</b>.
+          </p>
+          <ul className="list-disc space-y-1 pl-5">
+            {SCORING.map((x) => (
+              <li key={x.source}>
+                <b>{x.source}:</b> {x.text}
+              </li>
+            ))}
+          </ul>
         </Section>
 
         <Section id="board" title="The Turning Sea">
@@ -95,7 +124,7 @@ export const RulesPage: React.FC = () => {
 
         <Section id="turn" title="A turn">
           <p>
-            <b>1. Swing the Lamp.</b> Move the twin beams 1–3 hours clockwise. The beams light two opposite spokes — six sectors in all. <b>Every</b> harbor on a lit island gives its owner one of that island’s good (a tower gives two), whoever’s turn it is. If you gain no goods from your own swing, take the <b>Lamplighter’s wage</b>: 1 coin.
+            <b>1. Swing the light.</b> Move the Lamp’s twin beams 1–3 hours clockwise (some cards change this range). The beams light two opposite spokes — six sectors in all. <b>Every</b> harbor on a lit island gives its owner one of that island’s good (a tower gives two), whoever’s turn it is. If you gain no goods from your own swing, take the <b>Lamplighter’s wage</b>: 1 coin.
           </p>
           <p>
             <b>2. Take two actions</b> from the list below, in any order. You may repeat an action, except <i>Pull the current</i>.
@@ -143,11 +172,25 @@ export const RulesPage: React.FC = () => {
             </li>
             <li>When a new Watch begins, the charter display is swept and refilled from the new Watch’s deck — later charters are pricier and score more.</li>
             <li>The first player passes to the left.</li>
+            <li>
+              <b>Last Light.</b> The last round of each Watch is played in order of points, leader first; ties keep the usual order. The house that is behind gets the last move before the Reckoning, and the leader can’t wait to see what everyone else did. (Without this, the same seat could act last before every Reckoning.)
+            </li>
           </ol>
         </Section>
 
         <Section id="end" title="Final scoring">
           <p>After the last Reckoning, add up: 1 VP per harbor, 3 VP per tower, VP from orders, charters and Reckonings, end-game charter bonuses, your Patron, and 1 VP per 4 coins. Most VP wins; ties go to the most coins, then the most goods.</p>
+        </Section>
+
+        <Section id="words" title="Words to know">
+          <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[170px_1fr]">
+            {GLOSSARY.map((w) => (
+              <React.Fragment key={w.term}>
+                <dt className="font-semibold text-foam">{w.term}</dt>
+                <dd>{w.text}</dd>
+              </React.Fragment>
+            ))}
+          </dl>
         </Section>
 
         <Section id="online" title="Playing online">

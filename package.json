@@ -2,7 +2,7 @@
   "name": "tidewheel",
   "version": "1.0.0",
   "private": true,
-  "description": "Tidewheel: Lanterns of the Turning Sea — a live multiplayer board game for the browser",
+  "description": "Tidewheel: Lanterns of the Turning Sea \u2014 a live multiplayer board game for the browser",
   "type": "module",
   "workspaces": [
     "packages/engine",
@@ -17,7 +17,8 @@
     "typecheck": "npm run sync-engine --workspace=tidewheel-functions && tsc -p functions --noEmit && tsc --noEmit",
     "build:engine": "npm run build --workspace=@tidewheel/engine",
     "build": "npm run build:engine && tsc --noEmit && vite build",
-    "preview": "vite preview --port 4173 --strictPort"
+    "preview": "vite preview --port 4173 --strictPort",
+    "build:preview": "vite build --mode preview --base ./ --outDir dist-preview && node scripts/inline-preview.mjs"
   },
   "dependencies": {
     "@tidewheel/engine": "1.0.0",

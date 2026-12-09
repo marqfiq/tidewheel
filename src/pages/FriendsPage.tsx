@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Check, Search, UserPlus, X } from 'lucide-react';
 import type { UserProfile } from '@tidewheel/engine';
 import { backend, useFriends, usePresence, useSession } from '../backend';
-import { Avatar, timeAgo, useAction } from '../components/ui';
+import { Avatar, timeAgo, useAction, Form } from '../components/ui';
 
 export const FriendsPage: React.FC = () => {
   const { uid } = useSession();
@@ -49,12 +49,12 @@ export const FriendsPage: React.FC = () => {
 
         <section className="panel p-5">
           <h2 className="font-display text-xl font-bold">Find captains</h2>
-          <form onSubmit={search} className="mt-3 flex gap-2">
+          <Form onSubmit={search} className="mt-3 flex gap-2">
             <input className="input" placeholder="Search by name…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search players" />
             <button className="btn btn-ghost" disabled={busy || q.trim().length < 2}>
               <Search size={16} />
             </button>
-          </form>
+          </Form>
           {results && (
             <ul className="mt-3 divide-y divide-white/5" data-testid="search-results">
               {results.length === 0 && <li className="py-2 text-sm text-mist">Nobody by that name.</li>}

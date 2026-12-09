@@ -103,12 +103,15 @@ export function OrderCardView({
   shipping,
   ready,
   festival,
+  note,
 }: {
   id: string;
   onClick?: () => void;
   shipping?: number | null;
   ready?: boolean;
   festival?: boolean;
+  /** One line on what the viewer still needs, or that it can be delivered now. */
+  note?: { text: string; ok: boolean };
 }): React.ReactElement {
   const order = ORDER_BY_ID[id];
   const lamp = order.target === 'lamp';
@@ -145,11 +148,12 @@ export function OrderCardView({
         <CostRow cost={order.goods} size={19} />
         {shipping !== undefined && (
           <span className={`text-[0.7rem] font-semibold ${shipping === null ? 'text-ember' : shipping === 0 ? 'text-emerald-300' : 'text-amber-200'}`}>
-            {shipping === null ? (lamp ? 'need Hollows harbor' : 'need outer harbor') : shipping === 0 ? 'aligned · free' : `ship ${shipping}c`}
+            {shipping === null ? (lamp ? 'needs an inner-ring harbor' : 'needs an outer-ring harbor') : shipping === 0 ? 'lined up: free shipping' : `shipping ${shipping} coin${shipping > 1 ? 's' : ''}`}
           </span>
         )}
       </div>
       {port && <div className="mt-1 text-[0.65rem] text-mist">Port bonus: {port.bonusText}</div>}
+      {note && <div className={`mt-1.5 rounded-md px-2 py-1 text-[0.7rem] font-semibold ${note.ok ? 'bg-lamp/15 text-lampglow' : 'bg-black/25 text-mist'}`}>{note.text}</div>}
     </button>
   );
 }

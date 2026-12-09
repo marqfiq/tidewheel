@@ -127,7 +127,7 @@ export const Wheel: React.FC<Props> = ({
           const [x, y] = polar(492, p.hour * 30);
           const hot = highlightPort === p.id;
           return (
-            <g key={p.id} transform={`translate(${x} ${y})`}>
+            <g key={p.id} transform={`translate(${x} ${y})`} data-tour={p.hour === 0 ? 'port' : undefined}>
               <rect x={-60} y={-17} width={120} height={34} rx={17} fill={hot ? '#f4b942' : '#0f223d'} stroke={hot ? '#ffe9a8' : '#3a5f8a'} strokeWidth="1.5" />
               <text textAnchor="middle" y={-2} fontSize="12.5" fontWeight="700" fill={hot ? '#2a1a04' : '#cfe0f0'} fontFamily="Inter, sans-serif">
                 ⚓ {p.name}
@@ -140,7 +140,7 @@ export const Wheel: React.FC<Props> = ({
         })}
 
       {/* Beam (under islands so tiles stay readable) */}
-      <g className="beam-rot" style={{ transform: `rotate(${beamRot * 30}deg)`, transformOrigin: '0px 0px' }}>
+      <g className="beam-rot" data-tour="beam" style={{ transform: `rotate(${beamRot * 30}deg)`, transformOrigin: '0px 0px' }}>
         <path d={wedge(40, 440, 0, 16)} fill="url(#beamGrad)" />
         <path d={wedge(40, 440, 180, 16)} fill="url(#beamGrad)" />
       </g>
@@ -171,6 +171,8 @@ export const Wheel: React.FC<Props> = ({
                   <g
                     key={island.id}
                     data-island={island.id}
+                    data-ring={ring}
+                    data-terrain={island.terrain}
                     onClick={clickable ? () => onIslandClick!(island.id) : undefined}
                     style={{ cursor: clickable ? 'pointer' : 'default' }}
                   >
@@ -237,7 +239,7 @@ export const Wheel: React.FC<Props> = ({
 
       {/* The Lamp */}
       <circle r="120" fill="url(#lampGlow)" className="lamp-pulse" pointerEvents="none" />
-      <circle r="66" fill="#0b1830" stroke="#f4b942" strokeWidth="3" />
+      <circle r="66" fill="#0b1830" stroke="#f4b942" strokeWidth="3" data-tour="lamp" />
       <circle r="58" fill="none" stroke="#3a5f8a" strokeWidth="1.5" strokeDasharray="3 5" />
       <g pointerEvents="none">
         <path d="M-14 34 L-9 -18 L9 -18 L14 34 Z" fill="#e8e4da" />
