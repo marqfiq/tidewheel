@@ -5,7 +5,7 @@ A live multiplayer board game for the browser, for 2–4 players. Three rings of
 * Rules for players: the in-app **How to play** page (`/rules`).
 * Full design, card lists and the balance log: [`docs/GAME_DESIGN.md`](docs/GAME_DESIGN.md).
 
-The architecture follows the Empire Builder app in this repository.
+The architecture follows the Empire Builder app ([marqfiq/empirebuilder](https://github.com/marqfiq/empirebuilder)).
 
 * A pure TypeScript rules engine lives in `packages/engine`. The client and the server share it.
 * One authoritative callable Cloud Function applies every move inside a Firestore transaction.
